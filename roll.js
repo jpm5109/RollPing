@@ -8,12 +8,12 @@ section{background:#10253a;color:white;padding:14px;border-radius:14px;width:268
 button,input{border:0;padding:7px;margin:3px 0;border-radius:6px;font:13px system-ui}
 button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 #arm{background:#73ebbf}#stop{background:#ffc7ba}#status{color:#92efdb;margin-top:6px}
-</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.0</b>
+</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.1</b>
 <div id="body">Alex Rivera, Present ma'am<br>
 <input placeholder="Teacher’s exact meeting speaker label">
 <button id="cap">1 · Pick teacher’s caption</button>
 <button id="chat">2 · Pick empty chat box</button>
-<button id="send">3 · Pick Send</button><br>
+<button id="send">Optional · Pick Send</button><br>
 <button id="test">Test only</button> <button id="arm">Arm for 5 min</button>
 </div><button id="stop">Stop</button><div id="status">Off · Set up during class</div></section>`
 const get=s=>ui.querySelector(s), say=s=>get('#status').textContent=s
@@ -61,10 +61,10 @@ window.addEventListener('click',e=>{
   chat=a.closest('textarea,input[type=text],[contenteditable=true],[contenteditable=plaintext-only]')
   send=null
   send=findSend()
-  say(send?'Chat and Send linked':chat?'Chat linked · Pick Send':'Click inside the message field')
+  say(send?'Chat and Send linked':chat?'Chat linked · Will look for Send after typing':'Click inside the message field')
  }else{
   send=a.closest('button,[role=button]')
-  say(isSend(send)?'Send linked':'Select a visible Send button')
+  say(isSend(send)?'Send linked':'No matching button · Will check after typing')
  }
 },true)
 const empty=()=>visible(chat)&&!chat.disabled&&!chat.readOnly&&!(chat.value??chat.innerText).trim()
@@ -84,7 +84,7 @@ function findSend(){
 function start(m){
  if(done)return say('Already attempted · Check chat')
  if(!visible(cap)||!teacher())return stop('Pick a visible teacher caption')
- if(m==='Live'&&(!empty()||!isSend(send)))return stop('Select empty chat and Send')
+ if(m==='Live'&&!empty())return stop('Select an empty, editable chat box')
  mode=m;end=Date.now()+300000;last=words(cap);since=0
 }
 get('#test').onclick=()=>start('Test')
@@ -106,11 +106,21 @@ setInterval(()=>{
  chat.focus()
  if(document.activeElement!==chat||!empty())return
  document.execCommand('insertText',false,msg)
- pending=setTimeout(()=>{
-  if(isSend(send)&&!send.disabled&&visible(chat)&&(chat.value??chat.innerText).trim()===msg){
-   send.click()
-   say('Clicked Send once · Verify in chat')
+ const editor=chat
+ const deadline=Date.now()+3000
+ say('Drafting · Waiting for Send')
+ pending=setInterval(()=>{
+  if(chat!==editor||!visible(editor)||(editor.value??editor.innerText).trim()!==msg)
+   return stop('Draft unavailable or changed · Check chat')
+  const button=findSend()
+  const ready=button&&!button.matches(':disabled')&&button.getAttribute('aria-disabled')!=='true'
+  if(!ready){
+   if(Date.now()>deadline)stop(button?'Send disabled · Check chat permissions':'Send missing · Review draft and press Enter')
+   return
   }
- },350)
+  clearInterval(pending)
+  button.click()
+  say('Clicked Send once · Verify in chat')
+ },100)
 },200)
 })()
