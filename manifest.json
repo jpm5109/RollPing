@@ -1,14 +1,20 @@
 {
   "manifest_version": 3,
   "name": "RollPing",
-  "version": "2.3",
+  "version": "2.4",
   "description": "Watch selected live captions for one attendance call per 15-minute session in Meet, Webex or compatible browser meetings.",
   "permissions": [
     "activeTab",
     "scripting"
   ],
   "action": {
-    "default_title": "Open RollPing on this meeting page"
+    "default_title": "Open RollPing on this meeting page",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
@@ -24,5 +30,11 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }

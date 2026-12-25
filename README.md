@@ -1,6 +1,17 @@
 # RollPing · v2.4
 
-Public build with consolidated release notes.
+![RollPing — Answer roll call with your mic off](assets/social.png)
+
+[![Release](https://img.shields.io/github/v/release/jpm5109/rollping)](https://github.com/jpm5109/rollping/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-73ebbf)](LICENSE)
+
+## Install in Chrome or Brave
+
+1. [Download the current source ZIP](https://github.com/jpm5109/rollping/archive/refs/heads/main.zip) and extract it.
+2. Open `chrome://extensions/` or `brave://extensions/`, enable **Developer mode**, and choose **Load unpacked**.
+3. Select the folder containing manifest.json. Open the meeting in your browser and follow the [setup guide](QUICK_SETUP.md).
+
+## How it works
 
 Reply to a teacher's attendance call when your microphone is unavailable. This Manifest V3 extension reads visible captions and uses the meeting's chat editor. No build, API key or account is required to install it.
 
@@ -11,6 +22,14 @@ Reply to a teacher's attendance call when your microphone is unavailable. This M
 Enter **Your full name** as it appears in captions. In **Custom reply**, type the complete message you want to send. For example, someone entering “Alex Rivera” could choose “Alex Rivera, present!” or simply “Here, thank you.” RollPing sends the text as entered, trimming surrounding spaces. Include your name in the message if you want it displayed.
 
 Both fields start blank on each page load. Editing either turns off monitoring. Press Start when ready.
+
+### Setup and test mode
+
+| Enter your details | Check the caption preview |
+| --- | --- |
+| ![RollPing setup](assets/setup.png) | ![Test mode with live countdown](assets/test.png) |
+
+These screenshots use a simulated meeting. Keep the tab visible. Start monitoring only while attending roll call, and verify delivery in chat.
 
 ## Controls
 
@@ -58,17 +77,4 @@ python tests/test_sessions.py
 
 The test uses a simulated meeting in Chromium and a virtual clock. It covers replacement captions, unrelated speech, duplicate injection, repeat sessions, Off and timeout. Live meeting layouts and individual Chrome and Brave releases still need manual checks.
 
-## Publish to GitHub
-
-Use DESCRIPTION.txt for the repository About field. Create an empty repository and run these commands inside the extracted folder, replacing YOUR_USERNAME with your GitHub username.
-
-```sh
-git init -b main
-git add .
-git status
-git commit -m "Release RollPing v2.4"
-git remote add origin https://github.com/YOUR_USERNAME/rollping.git
-git push -u origin main
-```
-
-Choose a license before granting reuse rights. No license is bundled.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
