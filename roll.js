@@ -8,8 +8,8 @@ section{background:#10253a;color:white;padding:14px;border-radius:14px;width:268
 button,input{border:0;padding:7px;margin:3px 0;border-radius:6px;font:13px system-ui}
 button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 #arm{background:#73ebbf}#stop{background:#ffc7ba}#status{color:#92efdb;margin-top:6px}
-</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 1.0</b>
-<div id="body">Present, ma'am.<br>
+</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.0</b>
+<div id="body">Alex Rivera, Present ma'am<br>
 <input placeholder="Teacher’s exact meeting speaker label">
 <button id="cap">1 · Pick teacher’s caption</button>
 <button id="chat">2 · Pick empty chat box</button>
@@ -19,7 +19,7 @@ button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 const get=s=>ui.querySelector(s), say=s=>get('#status').textContent=s
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
 const call=/^(?:(?:next|now|roll number \d+) )?alex rivera(?: are you (?:here|there|present)| present| please respond)?$/
-let cap,chat,send,mode='',end,last='',since,done=false,pick=''
+let observer,cap,chat,send,mode='',end,last='',since,done=false,pick=''
 const visible=e=>e?.isConnected&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'
 const teacher=()=>norm(get('input').value)
 function words(e){
@@ -43,14 +43,24 @@ window.addEventListener('click',e=>{
  let a=e.target, id=pick;pick=''
  if(id==='cap'){
   for(let i=0;i<7&&a&&a!==document.body;i++,a=a.parentElement){
-   if(words(a)&&a.innerText.length<500){cap=a
+   if(words(a)&&a.innerText.length<500){observer?.disconnect()
+    cap=a
+    const parent=a.parentElement
+    const tag=a.tagName
+    observer=new MutationObserver(records=>{
+     for(const record of records)for(const row of record.addedNodes){
+      if(row.tagName===tag&&row.parentElement===parent&&visible(row)&&
+         (row===parent.lastElementChild||!cap.isConnected))cap=row
+     }
+    })
+    observer.observe(parent,{childList:true})
     return say('Caption linked · '+words(a).slice(0,65))}
   }
   say('No teacher label found. Click spoken text while teacher speaks.')
  }else if(id==='chat'){
   chat=a.closest('textarea,input[type=text],[contenteditable=true],[contenteditable=plaintext-only]')
   send=null
-
+  send=findSend()
   say(send?'Chat and Send linked':chat?'Chat linked · Pick Send':'Click inside the message field')
  }else{
   send=a.closest('button,[role=button]')
@@ -62,6 +72,15 @@ function isSend(b){
  return visible(b)&&['aria-label','title','data-tooltip','data-tooltip-text'].map(k=>b.getAttribute(k)).concat(b.innerText)
  .some(label=>/^send(?: (?:a |the |chat )?message)?(?: to (?:everyone|all|the group))?(?:\s*\(.*\))?$/i.test(label?.trim()))
 }
+function findSend(){
+ if(isSend(send))return send
+ let group=chat?.parentElement
+ for(let i=0;i<10&&group&&group!==document.body;i++,group=group.parentElement){
+  if([...group.querySelectorAll('textarea,[contenteditable=true],input[type=text]')].some(el=>el!==chat&&visible(el)&&!chat.contains(el)))break
+  const buttons=[...group.querySelectorAll('button,[role=button]')].filter(isSend)
+  if(buttons.length)return buttons.length===1?buttons[0]:null
+ }
+}
 function start(m){
  if(done)return say('Already attempted · Check chat')
  if(!visible(cap)||!teacher())return stop('Pick a visible teacher caption')
@@ -70,7 +89,7 @@ function start(m){
 }
 get('#test').onclick=()=>start('Test')
 get('#arm').onclick=()=>start('Live')
-const msg="Present, ma'am."
+const msg="Alex Rivera, Present ma'am"
 setInterval(()=>{
  if(!mode)return
  const now=Date.now()

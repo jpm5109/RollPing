@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "RollPing",
-  "version": "1.0",
-  "description": "Webex attendance reply with manual caption and chat selection.",
+  "version": "2.0",
+  "description": "One local Google Meet or Webex attendance reply during a manually enabled roll call.",
   "content_scripts": [
     {
       "matches": [
-        "https://*.webex.com/*"
+        "https://*.webex.com/*",
+        "https://meet.google.com/*"
       ],
       "js": [
         "roll.js"
