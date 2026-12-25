@@ -1,5 +1,6 @@
 (()=>{
-const host=document.createElement('div')
+if(globalThis.rollPingPanel?.isConnected)return
+const host=globalThis.rollPingPanel=document.createElement('div')
 host.style='position:fixed;top:8px;left:8px;z-index:2147483647'
 document.documentElement.append(host)
 const ui=host.attachShadow({mode:'closed'})
@@ -8,18 +9,18 @@ section{background:#10253a;color:white;padding:14px;border-radius:14px;width:268
 button,input{border:0;padding:7px;margin:3px 0;border-radius:6px;font:13px system-ui}
 button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 #arm{background:#73ebbf}#stop{background:#ffc7ba}#status{color:#92efdb;margin-top:6px}
-</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.2</b>
+</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.3</b>
 <div id="body">Alex Rivera, Present ma'am<br>
 <input placeholder="Teacher’s exact meeting speaker label">
 <button id="cap">1 · Pick teacher’s caption</button>
 <button id="chat">2 · Pick empty chat box</button>
 <button id="send">Optional · Pick Send</button><br>
-<button id="test">Test only</button> <button id="arm">Arm for 5 min</button>
-</div><button id="stop">Stop</button><div id="status">Off · Set up during class</div></section>`
+<button id="test">Test only</button> <button id="arm">Start · 15 min</button>
+</div><button id="stop">Off</button><div id="status">Off · Set up during class</div></section>`
 const get=s=>ui.querySelector(s), say=s=>get('#status').textContent=s
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
 const call=/^(?:(?:next|now|roll number \d+) )?alex rivera(?: are you (?:here|there|present)| present| please respond)?$/
-let tracking,cap,chat,send,mode='',end,last='',since,done=false,pick=''
+let tracking,cap,chat,send,mode='',end,last='',since,pick=''
 const visible=e=>e?.isConnected&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'
 const teacher=()=>norm(get('input').value)
 function words(e){
@@ -67,7 +68,7 @@ function readCaption(initial=false){
   t.seen.set(row,raw)
  }
  if(changed&&!initial){cap=changed;t.updated=Date.now()}
- if(!rows.includes(cap))return null
+ if(!rows.includes(cap)){if(initial&&rows.length)cap=rows.at(-1);else return null}
  return words(cap)
 }
 function matches(text){
@@ -77,7 +78,7 @@ function matches(text){
  return parts.length>1&&call.test(norm(parts.at(-1)))
 }
 let pending=0
-function stop(msg){clearInterval(pending);mode=pick='';say(msg)}
+function stop(msg){clearInterval(pending);pending=0;mode=pick='';say(msg)}
 get('#toggle').onclick=()=>{get('#body').hidden=!get('#body').hidden}
 get('#stop').onclick=()=>stop('Off')
 get('input').oninput=()=>{tracking=null;cap=null;stop('Off · Pick teacher’s caption')}
@@ -122,10 +123,11 @@ function findSend(){
  }
 }
 function start(m){
- if(done)return say('Already attempted · Check chat')
+ if(mode||pending)return
+ pick=''
  if(!tracking||!teacher())return stop('Pick a visible teacher caption')
  if(m==='Live'&&!empty())return stop('Select an empty, editable chat box')
- mode=m;end=Date.now()+300000;last=readCaption(true)||'';since=0;tracking.updated=Date.now()
+ mode=m;end=Date.now()+15*60*1000;last=readCaption(true)||'';since=0;tracking.updated=Date.now()
 }
 get('#test').onclick=()=>start('Test')
 get('#arm').onclick=()=>start('Live')
@@ -135,7 +137,8 @@ setInterval(()=>{
  const now=Date.now()
  if(now>=end)return stop('Off · Time expired')
  const s=readCaption()
- const clock=mode+' · '+Math.ceil((end-now)/1000)+'s · '
+ const seconds=Math.ceil((end-now)/1000)
+ const clock=mode+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · '
  if(s===null){since=0;return say(clock+'Looking for captions · Re-pick if speech is visible')}
  if(s!==last){last=s;since=s&&matches(s)?now:0}
  const age=Math.floor((now-tracking.updated)/1000)
@@ -143,7 +146,7 @@ setInterval(()=>{
  if(!since||now-since<1500)return
  if(mode==='Test')return stop('Test match · Nothing sent')
  if(!empty())return stop('Check chat · Reply manually')
- done=true;mode=''
+ mode=''
  say('Check chat · Send manually if needed')
  chat.focus()
  if(document.activeElement!==chat||!empty())return
@@ -152,6 +155,7 @@ setInterval(()=>{
  const deadline=Date.now()+3000
  say('Drafting · Waiting for Send')
  pending=setInterval(()=>{
+  if(Date.now()>=end||Date.now()>deadline+150)return stop('Off · Timeout · Check draft')
   if(chat!==editor||!visible(editor)||(editor.value??editor.innerText).trim()!==msg)
    return stop('Draft unavailable or changed · Check chat')
   const button=findSend()
@@ -160,9 +164,8 @@ setInterval(()=>{
    if(Date.now()>deadline)stop(button?'Send disabled · Check chat permissions':'Send missing · Review draft and press Enter')
    return
   }
-  clearInterval(pending)
+  stop('Off · Check delivery before starting again')
   button.click()
-  say('Clicked Send once · Verify in chat')
  },100)
 },200)
 })()

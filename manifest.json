@@ -1,8 +1,18 @@
 {
   "manifest_version": 3,
   "name": "RollPing",
-  "version": "2.0",
-  "description": "One local Google Meet or Webex attendance reply during a manually enabled roll call.",
+  "version": "2.3",
+  "description": "Watch selected live captions for one attendance call per 15-minute session in Meet, Webex or compatible browser meetings.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Open RollPing on this meeting page"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [

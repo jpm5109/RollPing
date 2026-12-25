@@ -1,5 +1,11 @@
 # Changes
 
+## 2.3
+- Reusable Start and Off controls replace the page-wide one-attempt lock.
+- Live and test sessions now run for up to 15 minutes with a countdown.
+- The toolbar opens the panel on compatible meeting sites on demand.
+- Added setup, privacy, publishing instructions and session tests.
+
 ## 2.2
 - Reconnect to replacement caption containers and display stalled caption warnings.
 
