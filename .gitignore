@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+*.zip
+*.crx
+*.pem
+.env
+.env.*
+__pycache__/
+.venv/
+node_modules/
+*.log
+.vscode/
+.idea/

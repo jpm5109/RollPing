@@ -1,0 +1,97 @@
+(()=>{
+const host=document.createElement('div')
+host.style='position:fixed;top:8px;left:8px;z-index:2147483647'
+document.documentElement.append(host)
+const ui=host.attachShadow({mode:'closed'})
+ui.innerHTML=`<style>
+section{background:#10253a;color:white;padding:14px;border-radius:14px;width:268px;font:14px/1.45 system-ui;box-shadow:0 4px 24px #0004}
+button,input{border:0;padding:7px;margin:3px 0;border-radius:6px;font:13px system-ui}
+button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
+#arm{background:#73ebbf}#stop{background:#ffc7ba}#status{color:#92efdb;margin-top:6px}
+</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 1.0</b>
+<div id="body">Present, ma'am.<br>
+<input placeholder="Teacher’s exact meeting speaker label">
+<button id="cap">1 · Pick teacher’s caption</button>
+<button id="chat">2 · Pick empty chat box</button>
+<button id="send">3 · Pick Send</button><br>
+<button id="test">Test only</button> <button id="arm">Arm for 5 min</button>
+</div><button id="stop">Stop</button><div id="status">Off · Set up during class</div></section>`
+const get=s=>ui.querySelector(s), say=s=>get('#status').textContent=s
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
+const call=/^(?:(?:next|now|roll number \d+) )?alex rivera(?: are you (?:here|there|present)| present| please respond)?$/
+let cap,chat,send,mode='',end,last='',since,done=false,pick=''
+const visible=e=>e?.isConnected&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'
+const teacher=()=>norm(get('input').value)
+function words(e){
+ const s=norm(e.innerText||''), t=teacher()
+ return t&&s.startsWith(t+' ')?s.slice(t.length+1):''
+}
+let pending=0
+function stop(msg){clearInterval(pending);mode=pick='';say(msg)}
+get('#toggle').onclick=()=>{get('#body').hidden=!get('#body').hidden}
+get('#stop').onclick=()=>stop('Off')
+get('input').oninput=()=>{cap=null;stop('Off · Pick teacher’s caption')}
+for(const id of ['cap','chat','send'])get('#'+id).onclick=()=>{
+ stop('Click the selected meeting control · Esc cancels')
+ if(id==='cap'&&!teacher())return say('Enter the speaker label first')
+ pick=id
+}
+window.addEventListener('keydown',e=>{if(e.key==='Escape')stop('Off')},true)
+window.addEventListener('click',e=>{
+ if(!pick||e.target===host)return
+ e.preventDefault();e.stopImmediatePropagation()
+ let a=e.target, id=pick;pick=''
+ if(id==='cap'){
+  for(let i=0;i<7&&a&&a!==document.body;i++,a=a.parentElement){
+   if(words(a)&&a.innerText.length<500){cap=a
+    return say('Caption linked · '+words(a).slice(0,65))}
+  }
+  say('No teacher label found. Click spoken text while teacher speaks.')
+ }else if(id==='chat'){
+  chat=a.closest('textarea,input[type=text],[contenteditable=true],[contenteditable=plaintext-only]')
+  send=null
+
+  say(send?'Chat and Send linked':chat?'Chat linked · Pick Send':'Click inside the message field')
+ }else{
+  send=a.closest('button,[role=button]')
+  say(isSend(send)?'Send linked':'Select a visible Send button')
+ }
+},true)
+const empty=()=>visible(chat)&&!chat.disabled&&!chat.readOnly&&!(chat.value??chat.innerText).trim()
+function isSend(b){
+ return visible(b)&&['aria-label','title','data-tooltip','data-tooltip-text'].map(k=>b.getAttribute(k)).concat(b.innerText)
+ .some(label=>/^send(?: (?:a |the |chat )?message)?(?: to (?:everyone|all|the group))?(?:\s*\(.*\))?$/i.test(label?.trim()))
+}
+function start(m){
+ if(done)return say('Already attempted · Check chat')
+ if(!visible(cap)||!teacher())return stop('Pick a visible teacher caption')
+ if(m==='Live'&&(!empty()||!isSend(send)))return stop('Select empty chat and Send')
+ mode=m;end=Date.now()+300000;last=words(cap);since=0
+}
+get('#test').onclick=()=>start('Test')
+get('#arm').onclick=()=>start('Live')
+const msg="Present, ma'am."
+setInterval(()=>{
+ if(!mode)return
+ const now=Date.now()
+ if(now>=end)return stop('Off · Time expired')
+ if(!visible(cap)){since=0;return say(mode+' · Waiting for captions · '+Math.ceil((end-now)/1000)+'s')}
+ const s=words(cap)
+ if(s!==last){last=s;since=call.test(s)?now:0}
+ say(mode+' · '+Math.ceil((end-now)/1000)+'s · '+(s?s.slice(0,65):'Waiting for teacher'))
+ if(!since||now-since<1500)return
+ if(mode==='Test')return stop('Test match · Nothing sent')
+ if(!empty())return stop('Check chat · Reply manually')
+ done=true;mode=''
+ say('Check chat · Send manually if needed')
+ chat.focus()
+ if(document.activeElement!==chat||!empty())return
+ document.execCommand('insertText',false,msg)
+ pending=setTimeout(()=>{
+  if(isSend(send)&&!send.disabled&&visible(chat)&&(chat.value??chat.innerText).trim()===msg){
+   send.click()
+   say('Clicked Send once · Verify in chat')
+  }
+ },350)
+},200)
+})()
