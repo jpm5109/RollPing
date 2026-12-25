@@ -7,6 +7,8 @@
 
 ## Install in Chrome or Brave
 
+Windows and Linux use the same ZIP. [Follow the Windows setup guide](WINDOWS_SETUP.md) for File Explorer instructions. No terminal or Python installation is needed to use RollPing.
+
 1. [Download the current source ZIP](https://github.com/jpm5109/rollping/archive/refs/heads/main.zip) and extract it.
 2. Open `chrome://extensions/` or `brave://extensions/`, enable **Developer mode**, and choose **Load unpacked**.
 3. Select the folder containing manifest.json. Open the meeting in your browser and follow the [setup guide](QUICK_SETUP.md).
@@ -63,7 +65,7 @@ Other sites need accessible text captions with a speaker label, an editable chat
 
 The manifest registers the sites and permissions. background.js handles toolbar clicks. roll.js contains the panel, caption matching, timer and chat controls.
 
-From the repository root, run the following commands with Python 3 and Node.js installed.
+The following developer commands require Python 3 and Node.js. On Windows, see the [PowerShell test instructions](WINDOWS_SETUP.md#optional-developer-tests). On Linux, run these commands from the repository root.
 
 ```sh
 node --check roll.js

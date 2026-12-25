@@ -1,5 +1,7 @@
 # Quick setup · v2.4
 
+On Windows, see the [File Explorer setup guide](WINDOWS_SETUP.md).
+
 1. Extract the ZIP into a permanent folder. Disable any older RollPing extension to avoid duplicate messages.
 2. Open `brave://extensions/` or `chrome://extensions/`. Enable **Developer mode** and choose **Load unpacked**. Select the folder containing manifest.json.
 3. Open the meeting in the browser. Refresh an existing meeting page before class. On Meet and Webex the panel appears automatically. On another meeting website click **Extensions → RollPing** in the meeting tab. A ! badge means the browser blocked injection.
