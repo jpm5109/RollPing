@@ -1,5 +1,9 @@
 # Changes
 
+## 2.4
+- Renamed the extension RollPing.
+- Added editable name and custom reply fields with no preset identity.
+
 ## 2.3
 - Reusable Start and Off controls replace the page-wide one-attempt lock.
 - Live and test sessions now run for up to 15 minutes with a countdown.

@@ -9,9 +9,10 @@ section{background:#10253a;color:white;padding:14px;border-radius:14px;width:268
 button,input{border:0;padding:7px;margin:3px 0;border-radius:6px;font:13px system-ui}
 button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 #arm{background:#73ebbf}#stop{background:#ffc7ba}#status{color:#92efdb;margin-top:6px}
-</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.3</b>
-<div id="body">Alex Rivera, Present ma'am<br>
-<input placeholder="Teacher’s exact meeting speaker label">
+</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.4</b>
+<div id="body"><label>Your full name<input id="student" autocomplete="off" placeholder="Name as shown in captions"></label>
+<label>Custom reply<input id="reply" autocomplete="off" placeholder="Type your attendance message"></label>
+<input id="teacher" placeholder="Teacher’s exact meeting speaker label">
 <button id="cap">1 · Pick teacher’s caption</button>
 <button id="chat">2 · Pick empty chat box</button>
 <button id="send">Optional · Pick Send</button><br>
@@ -19,10 +20,10 @@ button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 </div><button id="stop">Off</button><div id="status">Off · Set up during class</div></section>`
 const get=s=>ui.querySelector(s), say=s=>get('#status').textContent=s
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
-const call=/^(?:(?:next|now|roll number \d+) )?alex rivera(?: are you (?:here|there|present)| present| please respond)?$/
+let call, msg
 let tracking,cap,chat,send,mode='',end,last='',since,pick=''
 const visible=e=>e?.isConnected&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'
-const teacher=()=>norm(get('input').value)
+const teacher=()=>norm(get('#teacher').value)
 function words(e){
  const s=norm(e.innerText||''), t=teacher()
  return t&&s.startsWith(t+' ')?s.slice(t.length+1):''
@@ -81,7 +82,7 @@ let pending=0
 function stop(msg){clearInterval(pending);pending=0;mode=pick='';say(msg)}
 get('#toggle').onclick=()=>{get('#body').hidden=!get('#body').hidden}
 get('#stop').onclick=()=>stop('Off')
-get('input').oninput=()=>{tracking=null;cap=null;stop('Off · Pick teacher’s caption')}
+get('#teacher').oninput=()=>{tracking=null;cap=null;stop('Off · Pick teacher’s caption')}
 for(const id of ['cap','chat','send'])get('#'+id).onclick=()=>{
  stop('Click the selected meeting control · Esc cancels')
  if(id==='cap'&&!teacher())return say('Enter the speaker label first')
@@ -125,13 +126,21 @@ function findSend(){
 function start(m){
  if(mode||pending)return
  pick=''
+ const name=norm(get('#student').value)
+ msg=get('#reply').value.trim()
+ if(!name)return stop('Enter your full name')
+ if(m==='Live'&&!msg)return stop('Enter a custom reply')
+ // norm keeps only letters, marks, digits and spaces.
+ call=new RegExp(String.raw`^(?:(?:next|now|roll number \d+) )?${name}(?: are you (?:here|there|present)| present| please respond)?$`,'u')
  if(!tracking||!teacher())return stop('Pick a visible teacher caption')
  if(m==='Live'&&!empty())return stop('Select an empty, editable chat box')
  mode=m;end=Date.now()+15*60*1000;last=readCaption(true)||'';since=0;tracking.updated=Date.now()
 }
 get('#test').onclick=()=>start('Test')
 get('#arm').onclick=()=>start('Live')
-const msg="Alex Rivera, Present ma'am"
+for(const field of ['#student','#reply']){
+ get(field).oninput=()=>stop('Off · Settings changed')
+}
 setInterval(()=>{
  if(!mode)return
  const now=Date.now()

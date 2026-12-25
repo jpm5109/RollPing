@@ -14,7 +14,11 @@ with sync_playwright() as w:
     for _ in range(2):
         page.add_script_tag(content=source)
     assert page.locator("#arm").count()==1
-    page.fill("input","Teacher")
+    page.fill("#teacher","Teacher")
+    page.fill("#student","Alex Rivera")
+    page.click("#arm")
+    assert "custom reply" in page.inner_text("#status")
+    page.fill("#reply","Here & ready!")
     for pick, target in [("#cap","main div"),("#chat","textarea")]:
         page.click(pick)
         page.click(target)
@@ -22,7 +26,7 @@ with sync_playwright() as w:
         page.eval_on_selector("main section","(e,s)=>{const n=e.cloneNode(true);n.firstChild.textContent=s;e.replaceWith(n)}",s)
         page.clock.run_for(2300)
     name = "Teacher: Alex Rivera?"
-    reply = "Alex Rivera, Present ma'am"
+    reply = "Here & ready!"
     page.click("#arm")
     page.clock.fast_forward(360000)
     assert "Live" in page.inner_text("#status")
@@ -47,4 +51,12 @@ with sync_playwright() as w:
     caption("Teacher: Hello")
     caption(name)
     assert page.evaluate("sent")==[reply,reply]
-    print("Session tests passed")
+    page.fill("#student","Sam Lee")
+    page.fill("#reply","I'm here, thank you.")
+    page.click("#arm")
+    caption("Teacher: Next")
+    caption(name)
+    assert len(page.evaluate("sent"))==2
+    caption("Teacher: Sam Lee?")
+    assert page.evaluate("sent")[-1]=="I'm here, thank you."
+    print("Session and custom reply tests passed")

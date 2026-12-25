@@ -1,1 +1,1 @@
-A Chrome and Brave extension for microphone-free attendance in Google Meet, Webex and compatible meeting pages. Start a 15-minute session to send one chat reply when the selected teacher calls your full name.
+RollPing watches live captions for your name and sends your custom attendance reply once per session in Google Meet, Webex and compatible browser meetings.

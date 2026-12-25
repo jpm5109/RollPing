@@ -1,12 +1,16 @@
-# RollPing · v2.3
+# RollPing · v2.4
 
-Adapted from the saved build. This archive uses RollPing branding and the fictional name Alex Rivera for privacy.
+Public build with consolidated release notes.
 
 Reply to a teacher's attendance call when your microphone is unavailable. This Manifest V3 extension reads visible captions and uses the meeting's chat editor. No build, API key or account is required to install it.
 
 **[Quick setup](QUICK_SETUP.md)** · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
-The personalized message is **Alex Rivera, Present ma'am**. The name and message are included in the source. Review them before making a public repository. To customize, edit the panel text, the lowercase name in the call expression and the msg constant in roll.js. Update the tests too.
+## Personalize your reply
+
+Enter **Your full name** as it appears in captions. In **Custom reply**, type the complete message you want to send. For example, someone entering “Alex Rivera” could choose “Alex Rivera, present!” or simply “Here, thank you.” RollPing sends the text as entered, trimming surrounding spaces. Include your name in the message if you want it displayed.
+
+Both fields start blank on each page load. Editing either turns off monitoring. Press Start when ready.
 
 ## Controls
 
@@ -62,7 +66,7 @@ Use DESCRIPTION.txt for the repository About field. Create an empty repository a
 git init -b main
 git add .
 git status
-git commit -m "Release RollPing v2.3"
+git commit -m "Release RollPing v2.4"
 git remote add origin https://github.com/YOUR_USERNAME/rollping.git
 git push -u origin main
 ```
