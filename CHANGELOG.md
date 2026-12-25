@@ -1,5 +1,8 @@
 # Changes
 
+## 2.2
+- Reconnect to replacement caption containers and display stalled caption warnings.
+
 ## 2.1
 - Wait for the Send control after drafting.
 

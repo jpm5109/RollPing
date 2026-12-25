@@ -1,8 +1,8 @@
-# RollPing v2.1
+# RollPing v2.2
 
 Adapted from the saved build. This archive uses RollPing branding and the fictional name Alex Rivera for privacy.
 
-- Wait for the Send control after drafting.
+- Reconnect to replacement caption containers and display stalled caption warnings.
 
 ## Try this snapshot
 

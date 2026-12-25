@@ -8,7 +8,7 @@ section{background:#10253a;color:white;padding:14px;border-radius:14px;width:268
 button,input{border:0;padding:7px;margin:3px 0;border-radius:6px;font:13px system-ui}
 button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 #arm{background:#73ebbf}#stop{background:#ffc7ba}#status{color:#92efdb;margin-top:6px}
-</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.1</b>
+</style><section><button id="toggle" style="float:right">−</button><b>RollPing · 2.2</b>
 <div id="body">Alex Rivera, Present ma'am<br>
 <input placeholder="Teacher’s exact meeting speaker label">
 <button id="cap">1 · Pick teacher’s caption</button>
@@ -19,18 +19,68 @@ button{cursor:pointer;background:#dceaff;color:#123}input{width:94%}
 const get=s=>ui.querySelector(s), say=s=>get('#status').textContent=s
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
 const call=/^(?:(?:next|now|roll number \d+) )?alex rivera(?: are you (?:here|there|present)| present| please respond)?$/
-let observer,cap,chat,send,mode='',end,last='',since,done=false,pick=''
+let tracking,cap,chat,send,mode='',end,last='',since,done=false,pick=''
 const visible=e=>e?.isConnected&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'
 const teacher=()=>norm(get('input').value)
 function words(e){
  const s=norm(e.innerText||''), t=teacher()
  return t&&s.startsWith(t+' ')?s.slice(t.length+1):''
 }
+// Remember the caption container independently of any one speaker's row.
+function link(row){
+ cap=row
+ const parent=row.parentElement
+ const region=row.closest('[aria-label*="caption" i],[aria-label*="subtitle" i]')
+ const path=[]
+ for(let el=parent;el&&el!==document.body;el=el.parentElement){
+  path.unshift({node:el,tag:el.tagName,id:el.id,label:el.getAttribute('aria-label'),
+    classes:[...el.classList],index:[...el.parentElement.children].indexOf(el)})
+ }
+ tracking={parent,path,tag:row.tagName,region,seen:new WeakMap(),updated:Date.now()}
+}
+function locate(){
+ const t=tracking
+ if(t.parent.isConnected&&visible(t.parent))return t.parent
+ let root=document.body
+ for(const step of t.path){
+  if(step.node.isConnected&&visible(step.node)){root=step.node;continue}
+  const options=[...root.children].filter(el=>el.tagName===step.tag&&
+   (!step.label||el.getAttribute('aria-label')===step.label)&&
+   (!step.classes.length||step.classes.some(c=>el.classList.contains(c))||el.id&&el.id===step.id))
+  const next=options.find(el=>el.id&&el.id===step.id)||
+   (options.length===1?options[0]:options.find(el=>el===root.children[step.index]))
+  if(!next)return null
+  root=next
+ }
+ if(root===document.body||!visible(root))return null
+ if(t.region&&!root.closest('[aria-label*="caption" i],[aria-label*="subtitle" i]'))return null
+ return t.parent=root
+}
+function readCaption(initial=false){
+ const t=tracking, parent=locate()
+ if(!parent)return null
+ const rows=[...parent.children].filter(r=>r.tagName===t.tag&&visible(r))
+ let changed
+ for(const row of rows){
+  const raw=row.innerText||''
+  if(raw.trim()&&t.seen.get(row)!==raw)changed=row
+  t.seen.set(row,raw)
+ }
+ if(changed&&!initial){cap=changed;t.updated=Date.now()}
+ if(!rows.includes(cap))return null
+ return words(cap)
+}
+function matches(text){
+ if(call.test(text))return true
+ // Only consider a separate final sentence in a rolling teacher caption.
+ const parts=cap.innerText.trim().split(/[.!?।]+\s+/u)
+ return parts.length>1&&call.test(norm(parts.at(-1)))
+}
 let pending=0
 function stop(msg){clearInterval(pending);mode=pick='';say(msg)}
 get('#toggle').onclick=()=>{get('#body').hidden=!get('#body').hidden}
 get('#stop').onclick=()=>stop('Off')
-get('input').oninput=()=>{cap=null;stop('Off · Pick teacher’s caption')}
+get('input').oninput=()=>{tracking=null;cap=null;stop('Off · Pick teacher’s caption')}
 for(const id of ['cap','chat','send'])get('#'+id).onclick=()=>{
  stop('Click the selected meeting control · Esc cancels')
  if(id==='cap'&&!teacher())return say('Enter the speaker label first')
@@ -43,17 +93,7 @@ window.addEventListener('click',e=>{
  let a=e.target, id=pick;pick=''
  if(id==='cap'){
   for(let i=0;i<7&&a&&a!==document.body;i++,a=a.parentElement){
-   if(words(a)&&a.innerText.length<500){observer?.disconnect()
-    cap=a
-    const parent=a.parentElement
-    const tag=a.tagName
-    observer=new MutationObserver(records=>{
-     for(const record of records)for(const row of record.addedNodes){
-      if(row.tagName===tag&&row.parentElement===parent&&visible(row)&&
-         (row===parent.lastElementChild||!cap.isConnected))cap=row
-     }
-    })
-    observer.observe(parent,{childList:true})
+   if(words(a)&&a.innerText.length<500){link(a)
     return say('Caption linked · '+words(a).slice(0,65))}
   }
   say('No teacher label found. Click spoken text while teacher speaks.')
@@ -83,9 +123,9 @@ function findSend(){
 }
 function start(m){
  if(done)return say('Already attempted · Check chat')
- if(!visible(cap)||!teacher())return stop('Pick a visible teacher caption')
+ if(!tracking||!teacher())return stop('Pick a visible teacher caption')
  if(m==='Live'&&!empty())return stop('Select an empty, editable chat box')
- mode=m;end=Date.now()+300000;last=words(cap);since=0
+ mode=m;end=Date.now()+300000;last=readCaption(true)||'';since=0;tracking.updated=Date.now()
 }
 get('#test').onclick=()=>start('Test')
 get('#arm').onclick=()=>start('Live')
@@ -94,10 +134,12 @@ setInterval(()=>{
  if(!mode)return
  const now=Date.now()
  if(now>=end)return stop('Off · Time expired')
- if(!visible(cap)){since=0;return say(mode+' · Waiting for captions · '+Math.ceil((end-now)/1000)+'s')}
- const s=words(cap)
- if(s!==last){last=s;since=call.test(s)?now:0}
- say(mode+' · '+Math.ceil((end-now)/1000)+'s · '+(s?s.slice(0,65):'Waiting for teacher'))
+ const s=readCaption()
+ const clock=mode+' · '+Math.ceil((end-now)/1000)+'s · '
+ if(s===null){since=0;return say(clock+'Looking for captions · Re-pick if speech is visible')}
+ if(s!==last){last=s;since=s&&matches(s)?now:0}
+ const age=Math.floor((now-tracking.updated)/1000)
+ say(clock+(age>=15?'No update for '+age+'s · Re-pick if frozen':s?s.slice(-65):'Waiting for teacher'))
  if(!since||now-since<1500)return
  if(mode==='Test')return stop('Test match · Nothing sent')
  if(!empty())return stop('Check chat · Reply manually')
